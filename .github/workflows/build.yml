@@ -10,11 +10,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Arrange project folders
+        run: |
+          set -e
+          mkdir -p app/src/main/java/app/procam app/src/main/res/values app/src/main/res/drawable app/src/main/res/mipmap-anydpi
+          for f in build.gradle "build (1).gradle"; do
+            if grep -q "apply false" "$f"; then cp "$f" /tmp/root.gradle; else cp "$f" /tmp/app.gradle; fi
+          done
+          cp /tmp/root.gradle build.gradle
+          cp /tmp/app.gradle app/build.gradle
+          rm -f "build (1).gradle"
+          mv AndroidManifest.xml app/src/main/
+          mv *.java app/src/main/java/app/procam/
+          mv colors.xml themes.xml app/src/main/res/values/
+          mv ic_fg.xml app/src/main/res/drawable/
+          mv ic_launcher.xml app/src/main/res/mipmap-anydpi/
+          find . -path ./.git -prune -o -type f -print | sort
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
